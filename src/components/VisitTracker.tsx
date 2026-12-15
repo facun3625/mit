@@ -2,31 +2,15 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-
-function uid() {
-  return typeof crypto !== "undefined" && crypto.randomUUID
-    ? crypto.randomUUID()
-    : Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
-
-function store(kind: "local" | "session", key: string, make: () => string): string {
-  try {
-    const s = kind === "local" ? localStorage : sessionStorage;
-    let v = s.getItem(key);
-    if (!v) { v = make(); s.setItem(key, v); }
-    return v;
-  } catch {
-    return make();
-  }
-}
+import { getSessionId, getVisitorId, store } from "@/lib/clientIds";
 
 // Registra una visita por cada página que se ve en el sitio público.
 export default function VisitTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    const visitorId = store("local", "mit_vid", uid);
-    const sessionId = store("session", "mit_sid", uid);
+    const visitorId = getVisitorId();
+    const sessionId = getSessionId();
 
     // La fuente (referrer / UTM) se captura al entrar y se reutiliza durante toda la sesión.
     const acquisition = JSON.parse(

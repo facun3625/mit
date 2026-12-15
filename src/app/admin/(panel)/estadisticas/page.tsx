@@ -80,6 +80,21 @@ export default async function EstadisticasPage({ searchParams }: { searchParams:
         <Kpi label="Visitantes nuevos" value={c.newVisitors} prev={undefined} hint={`${c.returningVisitors} recurrentes`} />
       </div>
 
+      {/* WhatsApp */}
+      <div className="grid lg:grid-cols-3 gap-6 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-1 gap-3 content-start">
+          <Kpi label="Clics en WhatsApp" value={s.whatsapp.current.clics} prev={s.whatsapp.previous.clics} />
+          <Kpi label="Personas que hicieron clic" value={s.whatsapp.current.personas} prev={s.whatsapp.previous.personas} hint="Visitantes únicos" />
+        </div>
+        <Card title="Clics en WhatsApp por página" subtitle="Desde qué página tocaron el botón flotante" className="lg:col-span-2">
+          <BarList
+            rows={s.whatsapp.pages.map((p) => ({ label: p.label === "/" ? "Inicio" : p.label, value: p.value, sub: p.label !== "/" ? p.label : undefined }))}
+            total={s.whatsapp.current.clics}
+            empty="Todavía no hay clics en el botón de WhatsApp en este período."
+          />
+        </Card>
+      </div>
+
       {/* Evolución */}
       <Card title="Evolución de visitas" subtitle={s.gran === "hour" ? "Por hora" : s.gran === "day" ? "Por día" : "Por mes"} className="mb-6">
         <TimeChart points={s.points} gran={s.gran} />

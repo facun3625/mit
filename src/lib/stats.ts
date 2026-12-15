@@ -78,6 +78,13 @@ async function totals(from: Date, to: Date) {
   };
 }
 
+async function whatsappTotals(from: Date, to: Date) {
+  const [t] = await prisma.$queryRaw<{ clics: bigint; personas: bigint }[]>`
+    SELECT count(*) AS clics, count(DISTINCT "visitorId") AS personas
+    FROM "ClicWhatsapp" WHERE "createdAt" >= ${from} AND "createdAt" < ${to}`;
+  return { clics: n(t.clics), personas: n(t.personas) };
+}
+
 type Row = { label: string; value: number; extra?: number };
 const rows = (r: { label: string | null; value: bigint; extra?: bigint }[]): Row[] =>
   r.map((x) => ({ label: x.label ?? "Sin datos", value: n(x.value), extra: x.extra === undefined ? undefined : n(x.extra) }));
@@ -96,7 +103,7 @@ export async function getStats(range: Range) {
 
   const [
     current, previous, pages, fuentes, refs, campanias, paises, regiones, ciudades,
-    dispositivos, navegadores, sistemas, idiomas, heat, activos,
+    dispositivos, navegadores, sistemas, idiomas, heat, activos, waCurrent, waPrevious, waPages,
   ] = await Promise.all([
     totals(from, to),
     totals(prevFrom, from),
@@ -137,6 +144,11 @@ export async function getStats(range: Range) {
       FROM "Visita" WHERE ${W} GROUP BY 1, 2`,
     prisma.$queryRaw<{ value: bigint }[]>`
       SELECT count(DISTINCT "sessionId") AS value FROM "Visita" WHERE "createdAt" >= ${new Date(Date.now() - 5 * 60_000)}`,
+    whatsappTotals(from, to),
+    whatsappTotals(prevFrom, from),
+    prisma.$queryRaw<{ label: string; value: bigint }[]>`
+      SELECT path AS label, count(*) AS value
+      FROM "ClicWhatsapp" WHERE ${W} GROUP BY path ORDER BY value DESC LIMIT 10`,
   ]);
 
   // Novedades: traducir /novedades/<slug> al título
@@ -166,6 +178,7 @@ export async function getStats(range: Range) {
   return {
     range, gran, current, previous, points, matrix,
     activos: n(activos[0]?.value),
+    whatsapp: { current: waCurrent, previous: waPrevious, pages: rows(waPages) },
     pages: rows(pages).map((p) => {
       const slug = p.label.match(/^\/novedades\/([^/]+)$/)?.[1];
       return { ...p, title: slug ? titulos[slug] : undefined };
